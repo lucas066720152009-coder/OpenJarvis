@@ -176,6 +176,12 @@
     overflow: hidden;
   }
 
+  @supports (height: 100dvh) {
+    html, body, #root {
+      height: 100dvh;
+    }
+  }
+
   body {
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-weight: 400;
@@ -185,6 +191,56 @@
     color: var(--color-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (max-width: 767px) {
+    :root {
+      --chat-max-width: 100%;
+    }
+
+    .mobile-header {
+      padding-top: max(0.5rem, env(safe-area-inset-top));
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg);
+    }
+
+    .connection-banner {
+      align-items: flex-start;
+      flex-wrap: wrap;
+      padding-left: 0.75rem;
+      padding-right: 0.75rem;
+    }
+
+    .connection-banner > span:nth-child(2) {
+      flex-basis: calc(100% - 1.5rem);
+    }
+
+    .setting-row {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .setting-row-control {
+      width: 100%;
+    }
+
+    .setting-row-control input,
+    .setting-row-control select,
+    .setting-row-control textarea {
+      max-width: 100%;
+    }
+
+    .settings-section {
+      padding: 1rem;
+    }
+
+    .chat-composer button,
+    .mobile-touch-target {
+      min-width: 44px;
+      min-height: 44px;
+      touch-action: manipulation;
+    }
   }
 
   ::selection {

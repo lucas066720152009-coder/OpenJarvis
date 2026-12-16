@@ -77,11 +77,8 @@ export const getBase = (): string => {
   return '';
 };
 
-// Resolve the local server API key (OPENJARVIS_API_KEY). When `jarvis serve`
-// is started with a key, AuthMiddleware 401s every /v1 and /api request that
-// lacks a Bearer token — so the frontend must send it (#266). Sourced from the
-// same settings blob as the API URL, with an optional build-time env override.
-// Returns '' when unset, so a keyless local server keeps working unchanged.
+// Resolve a user-entered API key. Never inject server credentials into a
+// browser bundle through a build-time environment variable.
 export const getApiKey = (): string => {
   try {
     const raw = localStorage.getItem('openjarvis-settings');
@@ -90,9 +87,6 @@ export const getApiKey = (): string => {
       if (parsed.apiKey) return String(parsed.apiKey);
     }
   } catch {}
-  if (import.meta.env.VITE_OPENJARVIS_API_KEY) {
-    return import.meta.env.VITE_OPENJARVIS_API_KEY as string;
-  }
   return '';
 };
 
@@ -305,41 +299,52 @@ export async function fetchServerInfo(): Promise<ServerInfo> {
   return res.json();
 }
 
-export async function checkHealth(): Promise<boolean> {
+export interface BackendConnectionStatus {
+  connected: boolean;
+  message?: string;
+}
+
+export async function checkBackendConnection(): Promise<BackendConnectionStatus> {
+  const base = getBase().replace(/\/+$/, '');
+  const address = base || (typeof window !== 'undefined' ? window.location.origin : 'this page');
+
   if (isTauri()) {
     try {
       await tauriInvoke('check_health', { apiUrl: getBase() });
-      return true;
-    } catch {
-      return false;
+      return { connected: true };
+    } catch (error) {
+      const detail = error instanceof Error ? ` ${error.message}` : '';
+      return {
+        connected: false,
+        message: `Could not reach the OpenJarvis backend at ${address}.${detail} Check that the server is running and the API URL is correct.`,
+      };
     }
   }
-  // In the browser, hit /health relative to the page origin so the request
-  // flows through whatever path is already serving the SPA — the Vite
-  // proxy in dev, FastAPI's static mount in prod. This avoids the
-  // false-negative "Cannot reach backend" banner when getBase() points at
-  // an absolute URL the browser can't reach directly.
-  //
-  // If /health itself fails for any reason (proxy quirk, stale service
-  // worker, etc.) fall back to an arbitrary API endpoint we know the rest
-  // of the app polls successfully. If THAT also fails we genuinely can't
-  // reach the backend.
-  const probe = async (url: string): Promise<boolean> => {
-    try {
-      const res = await fetch(url, { cache: 'no-store' });
-      return res.ok;
-    } catch {
-      return false;
+
+  try {
+    const response = await apiFetch('/health', { cache: 'no-store' });
+    if (response.ok) return { connected: true };
+    if (response.status === 401 || response.status === 403) {
+      return {
+        connected: false,
+        message: `The backend at ${address} rejected the request. Check the API key in Settings.`,
+      };
     }
-  };
-  // In browser mode Vite serves the SPA on a different port than the API.
-  // Probe the configured API base first; the relative fallback supports
-  // production deployments where both are served from one origin.
-  const base = getBase().replace(/\/+$/, '');
-  if (base && await probe(`${base}/health`)) return true;
-  if (await probe('/health')) return true;
-  if (base && await probe(`${base}/v1/connectors`)) return true;
-  return probe('/v1/connectors');
+    return {
+      connected: false,
+      message: `The backend at ${address} returned HTTP ${response.status}. Check the server status and API URL.`,
+    };
+  } catch (error) {
+    const detail = error instanceof Error ? ` (${error.message})` : '';
+    return {
+      connected: false,
+      message: `Could not connect to the OpenJarvis backend at ${address}.${detail} Check that the server is running and reachable from this device. If the web page and backend use different origins, allow this page's origin in OPENJARVIS_CORS_ORIGINS.`,
+    };
+  }
+}
+
+export async function checkHealth(): Promise<boolean> {
+  return (await checkBackendConnection()).connected;
 }
 
 export async function fetchEnergy(): Promise<unknown> {

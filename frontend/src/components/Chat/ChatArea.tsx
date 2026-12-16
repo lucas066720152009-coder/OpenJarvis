@@ -138,7 +138,8 @@ export function ChatArea() {
       <div className="flex items-center justify-end px-3 py-1.5 shrink-0">
         <button
           onClick={toggleSystemPanel}
-          className="p-1.5 rounded-md transition-colors cursor-pointer"
+          aria-label={systemPanelOpen ? 'Hide system panel' : 'Show system panel'}
+          className="hidden md:flex items-center justify-center p-1.5 rounded-md transition-colors cursor-pointer mobile-touch-target"
           style={{ color: 'var(--color-text-tertiary)' }}
           title={`${systemPanelOpen ? 'Hide' : 'Show'} system panel (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}+I)`}
         >
@@ -196,7 +197,7 @@ export function ChatArea() {
             </p>
 
             {/* Quick action hints */}
-            <div className="flex gap-3">
+            <div className="flex flex-wrap justify-center gap-3">
               <button
                 onClick={() => navigate('/data-sources')}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs cursor-pointer transition-colors"

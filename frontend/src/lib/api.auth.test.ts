@@ -122,6 +122,12 @@ describe('getApiKey', () => {
     expect(getApiKey()).toBe('');
   });
 
+  it('does not read API keys from build-time environment variables', async () => {
+    vi.stubEnv('VITE_OPENJARVIS_API_KEY', 'must-not-be-bundled');
+    const { getApiKey } = await freshApi();
+    expect(getApiKey()).toBe('');
+  });
+
   it('reads apiKey from the openjarvis-settings localStorage blob', async () => {
     localStorage.setItem(
       SETTINGS_KEY,
@@ -135,6 +141,40 @@ describe('getApiKey', () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ apiUrl: 'http://x' }));
     const { getApiKey } = await freshApi();
     expect(getApiKey()).toBe('');
+  });
+});
+
+describe('checkBackendConnection', () => {
+  it('checks the configured server and does not report a fallback origin as connected', async () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ apiUrl: 'http://192.168.1.20:8000' }),
+    );
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { checkBackendConnection } = await freshApi();
+
+    const status = await checkBackendConnection();
+
+    expect(status.connected).toBe(false);
+    expect(status.message).toContain('http://192.168.1.20:8000');
+    expect(status.message).toContain('OPENJARVIS_CORS_ORIGINS');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('http://192.168.1.20:8000/health');
+  });
+
+  it('explains an HTTP authentication failure', async () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ apiUrl: 'https://jarvis.example' }),
+    );
+    fetchMock.mockResolvedValue(new Response('', { status: 401 }));
+    const { checkBackendConnection } = await freshApi();
+
+    const status = await checkBackendConnection();
+
+    expect(status.connected).toBe(false);
+    expect(status.message).toContain('rejected the request');
+    expect(status.message).toContain('API key');
   });
 });
 

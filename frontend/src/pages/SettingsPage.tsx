@@ -205,7 +205,7 @@ function CloudProviderStatus({ label, keyName }: { label: string; keyName: strin
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div
-      className="rounded-xl p-5"
+      className="settings-section rounded-xl p-5"
       style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
     >
       <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--color-text)' }}>
@@ -218,14 +218,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function SettingRow({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+    <div className="setting-row flex items-center justify-between gap-3 py-3" style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
       <div className="min-w-0">
         <div className="text-sm" style={{ color: 'var(--color-text)' }}>{label}</div>
         {description && (
           <div className="text-xs mt-0.5 break-words" style={{ color: 'var(--color-text-tertiary)' }}>{description}</div>
         )}
       </div>
-      <div>{children}</div>
+      <div className="setting-row-control">{children}</div>
     </div>
   );
 }
@@ -394,7 +394,6 @@ export function SettingsPage() {
   }, [refreshMemoryStatus, settings.apiUrl]);
 
   useEffect(() => {
-    checkHealth().then(setHealthy);
     fetchSpeechHealth()
       .then((h) => setSpeechBackendAvailable(h.available))
       .catch(() => setSpeechBackendAvailable(false));
@@ -402,6 +401,19 @@ export function SettingsPage() {
       .then((h) => setTtsBackend(h))
       .catch(() => setTtsBackend({ available: false }));
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const timeout = window.setTimeout(() => {
+      void checkHealth().then((connected) => {
+        if (active) setHealthy(connected);
+      });
+    }, 350);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
+  }, [settings.apiKey, settings.apiUrl]);
 
   const showSaved = () => {
     setSaved(true);
@@ -456,7 +468,7 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-10">
+    <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-10">
       <div className="max-w-2xl mx-auto">
         <header className="mb-6">
           <div className="flex items-center justify-between gap-3">
@@ -554,13 +566,20 @@ export function SettingsPage() {
                 </span>
               </div>
             </SettingRow>
-            <SettingRow label="API URL" description="Set if backend runs on a different port or host">
+            <SettingRow
+              label="API URL"
+              description="Use the backend address reachable from this device (not localhost on your phone). Leave blank for same-origin hosting or the Vite proxy. Cross-origin browser access requires OPENJARVIS_CORS_ORIGINS on the backend."
+            >
               <input
-                type="text"
+                type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={settings.apiUrl}
                 onChange={(e) => { updateSettings({ apiUrl: e.target.value }); showSaved(); }}
-                placeholder="http://localhost:8000"
-                className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
+                placeholder="http://192.168.1.10:8000"
+                className="text-sm px-3 py-2.5 rounded-lg outline-none w-full sm:w-56"
                 style={{
                   background: 'var(--color-bg-secondary)',
                   color: 'var(--color-text)',
@@ -568,14 +587,14 @@ export function SettingsPage() {
                 }}
               />
             </SettingRow>
-            <SettingRow label="API key" description="Required only if the server was started with an API key">
+            <SettingRow label="API key" description="Optional. Enter at runtime if the server requires authentication; do not embed server keys in frontend build variables.">
               <input
                 type="password"
                 value={settings.apiKey}
                 onChange={(e) => { updateSettings({ apiKey: e.target.value }); showSaved(); }}
                 placeholder="OPENJARVIS_API_KEY"
                 autoComplete="off"
-                className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
+                className="text-sm px-3 py-2.5 rounded-lg outline-none w-full sm:w-56"
                 style={{
                   background: 'var(--color-bg-secondary)',
                   color: 'var(--color-text)',

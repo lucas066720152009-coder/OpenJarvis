@@ -28,6 +28,7 @@ export function Sidebar() {
 
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
+  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const createConversation = useAppStore((s) => s.createConversation);
   const selectedModel = useAppStore((s) => s.selectedModel);
   const serverInfo = useAppStore((s) => s.serverInfo);
@@ -46,10 +47,17 @@ export function Sidebar() {
     // Don't create a new chat if the current one is empty
     if (messages.length === 0) {
       navigate('/');
+      if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
       return;
     }
     createConversation(selectedModel);
     navigate('/');
+    if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
+  };
+
+  const navigateFromSidebar = (path: string) => {
+    navigate(path);
+    if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
   };
 
   const navItems = [
@@ -68,7 +76,8 @@ export function Sidebar() {
       {!sidebarOpen && (
         <button
           onClick={toggleSidebar}
-          className="fixed top-3 left-3 z-30 p-2 rounded-lg transition-colors cursor-pointer"
+          aria-label="Open navigation"
+          className="hidden md:block fixed top-3 left-3 z-30 p-2 rounded-lg transition-colors cursor-pointer mobile-touch-target"
           style={{ color: 'var(--color-text-secondary)', background: 'var(--color-bg-secondary)' }}
           onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
           onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--color-bg-secondary)')}
@@ -78,6 +87,7 @@ export function Sidebar() {
       )}
 
       <aside
+        id="openjarvis-sidebar"
         className={`
           flex flex-col h-full shrink-0 transition-all duration-200 ease-in-out overflow-hidden
           fixed md:relative z-30
@@ -95,7 +105,8 @@ export function Sidebar() {
           <div className="flex items-center justify-between px-3 pt-3 pb-2">
             <button
               onClick={toggleSidebar}
-              className="p-2 rounded-lg transition-colors cursor-pointer"
+              aria-label="Close navigation"
+              className="p-2 rounded-lg transition-colors cursor-pointer mobile-touch-target"
               style={{ color: 'var(--color-text-secondary)' }}
               onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
@@ -105,7 +116,8 @@ export function Sidebar() {
             <div className="flex items-center gap-1">
               <button
                 onClick={() => updateSettings({ theme: nextTheme })}
-                className="p-2 rounded-lg transition-colors cursor-pointer"
+                aria-label={`Switch to ${nextTheme} theme`}
+                className="p-2 rounded-lg transition-colors cursor-pointer mobile-touch-target"
                 style={{ color: 'var(--color-text-secondary)' }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
@@ -115,7 +127,8 @@ export function Sidebar() {
               </button>
               <button
                 onClick={handleNewChat}
-                className="p-2 rounded-lg transition-colors cursor-pointer"
+                aria-label="New chat"
+                className="p-2 rounded-lg transition-colors cursor-pointer mobile-touch-target"
                 style={{ color: 'var(--color-text-secondary)' }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
@@ -198,8 +211,8 @@ export function Sidebar() {
               return (
                 <button
                   key={item.path}
-                  onClick={() => navigate(item.path)}
-                  className="relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors w-full text-left cursor-pointer"
+                  onClick={() => navigateFromSidebar(item.path)}
+                  className="relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors w-full min-h-11 text-left cursor-pointer"
                   style={{
                     background: isActive ? 'var(--color-accent-subtle)' : 'transparent',
                     color: isActive ? 'var(--color-text)' : 'var(--color-text-secondary)',
